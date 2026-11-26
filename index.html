@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كروت متابعة الحصص</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, tidy teacher's tool; quick to use after a lesson
+   IDEA: a sticker-chart progress card a teacher hands a student
+   PICTURE: the live card itself, large, beside a short form
+   COLOUR and TYPE: rose #b0245e on blush white; Tajawal for the UI, Dancing Script on the card
+   LAYOUT: form column + card preview; stacks on phones (card first) */
+:root{color-scheme:light dark;--bg:light-dark(#fdf6f8,#1d1418);--panel:light-dark(#fff,#2a1d23);--ink:light-dark(#2b1d22,#f6e9ee);--mute:light-dark(#7a6870,#b9a6ae);--line:light-dark(#efd6df,#4a3139);--rose:light-dark(#b0245e,#f07aa6);--rose-ink:#fff;--soft:light-dark(#fbe3eb,#3a2630)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,system-ui,sans-serif;overflow-x:clip}
+header{padding:22px max(4vw,16px) 6px}
+h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;color:var(--rose)}
+header p{margin:6px 0 0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;padding:16px max(4vw,16px) 40px;max-width:1240px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.panel h2{margin:0 0 12px;font-size:19px}
+label{display:block;font-weight:700;margin:10px 0 4px;font-size:15px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:92px;direction:ltr;text-align:left}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--rose);background:var(--rose);color:var(--rose-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--rose)}
+button.danger{background:transparent;color:#c0392b;border-color:#e3a59d}
+button:disabled{opacity:.5;cursor:default}
+.hidden{display:none!important}
+.status{font-size:14px;color:var(--mute);margin-top:8px;min-height:1.4em}
+.preview{position:sticky;top:12px}
+.cardbox{background:var(--soft);border-radius:16px;padding:12px;text-align:center}
+.cardbox img{width:100%;max-width:520px;height:auto;border-radius:10px;box-shadow:0 6px 24px rgba(120,30,70,.18);display:block;margin:0 auto}
+.pager{display:flex;justify-content:center;align-items:center;gap:10px;margin:10px 0}
+.pager button{flex:none;padding:6px 14px}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding:8px 0}
+.list .n{font-weight:800;color:var(--rose);flex:none;width:2em}
+.list .t{flex:1;direction:ltr;text-align:left;font-family:Poppins,sans-serif;font-size:14px}
+.list button{flex:none;min-height:36px;padding:4px 10px}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:30px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}.preview{position:static;order:-1}}
+</style>
+</head>
+<body>
+<header>
+<h1>كروت متابعة الحصص</h1>
+<p>بعد كل حصة: اختاري الطالبة، سجّلي الحصة، ونزّلي الكارت وابعتيه على الواتساب.</p>
+</header>
+
+<div class="wrap">
+<div>
+<section class="panel">
+<h2>الطالبة</h2>
+<div class="row">
+<select id="studentSel" aria-label="اختاري الطالبة"></select>
+</div>
+<div class="row" style="margin-top:8px">
+<button id="newBtn" class="ghost" type="button">+ طالبة جديدة</button>
+<button id="editBtn" class="ghost" type="button">تعديل بياناتها</button>
+</div>
+
+<form id="stuForm" class="hidden">
+<label for="fName">الاسم (بالإنجليزي)</label>
+<input id="fName" required placeholder="Abida" autocomplete="off" dir="ltr">
+<div class="row">
+<div><label for="fTitle">اللقب</label>
+<select id="fTitle"><option value="Sister">Sister</option><option value="Brother">Brother</option><option value="">من غير لقب</option></select></div>
+<div><label for="fTheme">شكل الكارت</label>
+<select id="fTheme"><option value="rose">ورد بينك</option><option value="mint">ورد أخضر</option><option value="sky">نجوم زرقا (للولاد)</option></select></div>
+</div>
+<label for="fPer">عدد الحصص في الكارت</label>
+<select id="fPer"><option value="8">8 حصص</option><option value="12">12 حصة</option><option value="16">16 حصة</option><option value="20">20 حصة</option></select>
+<div class="row" style="margin-top:12px">
+<button type="submit" id="saveStu">حفظ</button>
+<button type="button" class="ghost" id="cancelStu">إلغاء</button>
+<button type="button" class="danger hidden" id="delStu">حذف الطالبة</button>
+</div>
+</form>
+</section>
+
+<section class="panel" id="sessPanel">
+<h2>تسجيل حصة</h2>
+<form id="sessForm">
+<label for="fDate">تاريخ الحصة</label>
+<input id="fDate" type="date" required>
+<button type="submit" style="margin-top:12px;width:100%">تسجيل الحصة ✨</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>الحصص المتسجلة</h2>
+<ul class="list" id="sessList"></ul>
+</section>
+
+<section class="panel">
+<h2>التوقيع أسفل الكارت</h2>
+<input id="fSign" dir="ltr" placeholder="Dr. Rasha Mohamed">
+<div class="status" id="status"></div>
+</section>
+
+<section class="panel">
+<h2>نسخة احتياطية</h2>
+<p class="hint" style="margin-top:0">البيانات محفوظة على الجهاز ده بس. نزّلي نسخة احتياطية كل فترة، وتقدري ترجّعيها على أي جهاز.</p>
+<div class="row" style="margin-top:8px">
+<button type="button" class="ghost" id="exportBtn">تنزيل نسخة احتياطية</button>
+<button type="button" class="ghost" id="importBtn">استرجاع نسخة</button>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+</div>
+</section>
+</div>
+
+<div class="preview">
+<section class="panel">
+<div class="cardbox" id="cardbox">
+<div class="empty" id="emptyCard">ضيفي طالبة الأول عشان الكارت يظهر هنا 🌸</div>
+<img id="cardImg" alt="كارت متابعة الحصص" class="hidden">
+</div>
+<div class="pager hidden" id="pager">
+<button class="ghost" type="button" id="prevCard" aria-label="الكارت اللي قبله">›</button>
+<span id="pageLbl"></span>
+<button class="ghost" type="button" id="nextCard" aria-label="الكارت اللي بعده">‹</button>
+</div>
+<div class="row" style="margin-top:10px">
+<button type="button" id="dlBtn">تحميل الصورة</button>
+<button type="button" class="ghost" id="copyBtn">نسخ الصورة</button>
+<button type="button" class="ghost hidden" id="shareBtn">إرسال (واتساب)</button>
+</div>
+<p class="hint">ولو الزرار ماشتغلش: دوسي على الكارت ضغطة طويلة (أو كليك يمين) واختاري «حفظ الصورة».</p>
+</section>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<canvas id="cv" width="1080" height="1350" class="hidden" dir="ltr"></canvas>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PERS=[8,12,16,20], LKEY='warattil_cards_v1';
+const THEMES={
+ rose:{main:'#b0245e',bg1:'#fff8fa',bg2:'#fdeaf1',petal:'#f3a6c0',petal2:'#fbd5e1',deep:'#d9668f',center:'#f4c95d',leaf:'#8fae88',strip:'#fadbe5',border:'#dca8b9',decor:'flowers'},
+ mint:{main:'#2e7d5b',bg1:'#f7fcf9',bg2:'#e6f5ec',petal:'#a9dcc2',petal2:'#d8f0e3',deep:'#5fb08a',center:'#f4c95d',leaf:'#7aa889',strip:'#d9f0e3',border:'#a3cfb8',decor:'flowers'},
+ sky:{main:'#1f5f99',bg1:'#f6fbff',bg2:'#e4f0fb',petal:'#8ec5ea',petal2:'#cfe6f7',deep:'#4f97cf',center:'#f4c95d',leaf:'#7fb39a',strip:'#dcecf8',border:'#9fc3e0',decor:'stars'}
+};
+let state={students:{},settings:{signature:'Dr. Rasha Mohamed'}};
+let cur=null, page=null, editing=null, col=null, mode='local', lastBlob=null, dl=null, unsub=null;
+const chains={};
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
+function setStatus(m){$('status').textContent=m}
+function uid(){return 's-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function todayISO(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+
+/* ---------- storage ---------- */
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(state))}catch(e){}}
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LKEY)||'null');if(s&&s.students)state=s}catch(e){}}
+function persist(id,data){
+ if(mode!=='db'){saveLocal();return Promise.resolve()}
+ const ref=col.doc(id);
+ chains[id]=(chains[id]||Promise.resolve()).then(()=>data?ref.set(data):ref.delete()).catch(e=>{if(e&&(e.code==='invalid_argument'||e.code==='not_granted'||e.code==='revoked')){goLocal()}else setStatus('ماقدرتش أحفظ آخر تعديل، جربي تاني.');});
+ return chains[id];
+}
+function goLocal(){if(unsub){try{unsub()}catch(e){}unsub=null}mode='local';saveLocal();setStatus('البيانات محفوظة على الجهاز ده بس.')}
+const saveStudent=s=>persist(s.id,s);
+const delStudent=id=>persist(id,null);
+const saveSettings=()=>persist('_settings',state.settings);
+
+function initStore(){loadLocal();setStatus('البيانات محفوظة على الجهاز ده. اعملي نسخة احتياطية كل فترة.');render()}
+
+/* ---------- drawing ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d'),W=1080,H=1350;ctx.direction="ltr";
+function rng(n){let s=n;return()=>{s=(s*9301+49297)%233280;return s/233280}}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function leaf(x,y,l,a,c){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(l/2,0,l/2,l/5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(l-6,0);ctx.stroke();ctx.restore()}
+function blossom(x,y,r,t,petals){ctx.save();ctx.translate(x,y);for(let i=0;i<petals;i++){ctx.rotate(Math.PI*2/petals);const g=ctx.createRadialGradient(0,-r*.5,1,0,-r*.5,r*.6);g.addColorStop(0,t.petal2);g.addColorStop(1,t.petal);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,-r*.52,r*.36,r*.52,0,0,Math.PI*2);ctx.fill()}ctx.fillStyle=t.center;ctx.beginPath();ctx.arc(0,0,r*.2,0,Math.PI*2);ctx.fill();ctx.restore()}
+function rose(x,y,r,t){const g=ctx.createRadialGradient(x-r*.2,y-r*.2,r*.1,x,y,r);g.addColorStop(0,t.petal2);g.addColorStop(1,t.petal);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle=t.deep;ctx.lineCap='round';for(let k=1;k<=5;k++){ctx.lineWidth=Math.max(2,r*.06);ctx.globalAlpha=.55;ctx.beginPath();const rad=r*(1-k*.16);ctx.arc(x+(k%2?1:-1)*r*.04,y,rad,k*1.3,k*1.3+Math.PI*1.25);ctx.stroke()}ctx.globalAlpha=1}
+function star(x,y,r,c){ctx.save();ctx.translate(x,y);ctx.fillStyle=c;ctx.beginPath();for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rad=i%2?r*.45:r;ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad)}ctx.closePath();ctx.fill();ctx.restore()}
+function moon(x,y,r,c,bg){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle=bg;ctx.beginPath();ctx.arc(x+r*.4,y-r*.2,r*.85,0,Math.PI*2);ctx.fill()}
+function heart(x,y,s,c){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle=c;ctx.lineWidth=2.4/s;ctx.beginPath();ctx.moveTo(0,4);ctx.bezierCurveTo(-10,-4,-6,-12,0,-6);ctx.bezierCurveTo(6,-12,10,-4,0,4);ctx.stroke();ctx.restore()}
+
+function decor(t,seed){
+ const r=rng(seed);
+ if(t.decor==='stars'){
+  for(let i=0;i<34;i++)star(40+r()*(W-80),20+r()*200,6+r()*16,i%3?t.petal:t.center);
+  moon(110,110,62,t.center,t.bg1);moon(W-120,95,48,t.petal,t.bg1);
+  for(let i=0;i<40;i++){ctx.fillStyle=t.petal2;ctx.beginPath();ctx.arc(r()*W,r()*230,2+r()*3,0,Math.PI*2);ctx.fill()}
+  return;
+ }
+ for(let i=0;i<26;i++)leaf(r()*W,30+r()*170,40+r()*40,r()*6.28,t.leaf);
+ for(let i=0;i<22;i++)blossom(30+r()*(W-60),20+r()*190,12+r()*16,t,5);
+ rose(95,95,88,t);rose(W-95,95,88,t);rose(W/2-170,40,46,t);rose(W/2+190,52,40,t);
+ for(let i=0;i<10;i++)blossom(160+r()*(W-320),70+r()*130,26+r()*12,t,6);
+ for(let i=0;i<24;i++){ctx.fillStyle=t.deep;ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(r()*W,180+r()*80,3+r()*3,0,Math.PI*2);ctx.fill()}
+ ctx.globalAlpha=1;
+}
+function wrap(text,max,font){ctx.font=font;const out=[];String(text).split(/\n+/).forEach(p=>{p=p.trim();if(!p)return;let line='';p.split(/\s+/).forEach(w=>{const tr=line?line+' '+w:w;if(ctx.measureText(tr).width>max&&line){out.push(line);line=w}else line=tr});if(line)out.push(line)});return out}
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function fmt(iso){const [y,m,d]=iso.split('-').map(Number);const dt=new Date(y,m-1,d);return{day:DAYS[dt.getDay()],date:d+'/'+m}}
+
+function drawCard(s,pg){
+ const t=THEMES[s.theme]||THEMES.rose, sess=sorted(s), per=perOf(s), start=pg*per;
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,t.bg1);g.addColorStop(1,t.bg2);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ decor(t,s.id.length*97+7);
+ const title=((s.title||'')+' '+s.name).trim();
+ let fs=104;ctx.font=`700 ${fs}px "Dancing Script", Georgia, cursive`;while(ctx.measureText(title).width>W-260&&fs>50){fs-=4;ctx.font=`700 ${fs}px "Dancing Script", Georgia, cursive`}
+ ctx.fillStyle=t.main;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(title,W/2,345);
+ const tw=ctx.measureText(title).width/2;
+ ctx.strokeStyle=t.main;ctx.lineWidth=3;
+ [[-1],[1]].forEach(([d])=>{const x0=W/2+d*(tw+22),x1=W/2+d*(tw+110);ctx.beginPath();ctx.moveTo(x0,322);ctx.quadraticCurveTo((x0+x1)/2,340,x1,318);ctx.stroke();heart(x1+d*14,318,1.3,t.main)});
+ const done=Math.min(sess.length-start,per);
+ ctx.font='600 30px Poppins, sans-serif';ctx.fillStyle=t.main;ctx.globalAlpha=.85;
+ ctx.fillText(sess.length?`${sess.length} lesson${sess.length>1?'s':''} completed ✨`:'Your journey starts here ✨',W/2,398);ctx.globalAlpha=1;
+ const cols=per===20?5:4,rows=per/cols,m=36,gap=per>8?14:18,cw=(W-2*m-(cols-1)*gap)/cols,top=430,ch=(H-110-top-gap*(rows-1))/rows,compact=ch<240;
+ for(let i=0;i<per;i++){
+  const x=m+(i%cols)*(cw+gap),y=top+Math.floor(i/cols)*(ch+gap),n=start+i+1,ss=sess[start+i];
+  ctx.fillStyle='rgba(255,255,255,.92)';rr(x,y,cw,ch,14);ctx.fill();
+  ctx.setLineDash([7,6]);ctx.strokeStyle=t.border;ctx.lineWidth=2;rr(x,y,cw,ch,14);ctx.stroke();ctx.setLineDash([]);
+  const sh=compact?28:34;ctx.fillStyle=t.strip;rr(x+10,y+(compact?9:12),cw-20,sh,8);ctx.fill();
+  ctx.textAlign='left';ctx.fillStyle=ss?'#1d1418':'rgba(29,20,24,.25)';
+  const ns=compact?(n>99?28:34):(n>9?44:56);ctx.font=`800 ${ns}px Poppins, sans-serif`;ctx.fillText(String(n),x+12,y+(compact?42:56));
+  if(!ss)continue;
+  ctx.textAlign='center';ctx.fillStyle='#1d1418';
+  const f=fmt(ss.date);let areaTop;
+  if(compact){let fs=30;const txt=f.day+' '+f.date;do{ctx.font=`700 ${fs}px Poppins, sans-serif`;fs-=2}while(ctx.measureText(txt).width>cw-18&&fs>16);ctx.fillText(txt,x+cw/2,y+88);areaTop=y+100}
+  else{ctx.font='700 34px Poppins, sans-serif';ctx.fillText(f.day,x+cw/2,y+112);ctx.fillText(f.date,x+cw/2,y+154);areaTop=y+168}
+  const areaH=y+ch-10-areaTop,cx=x+cw/2,cy=areaTop+areaH/2,R=Math.min(cw*0.24,areaH/2-4,56);
+  if(R<10)continue;
+  ctx.fillStyle=t.strip;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=t.main;ctx.lineWidth=R*0.16;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(cx-R*0.45,cy+R*0.02);ctx.lineTo(cx-R*0.1,cy+R*0.36);ctx.lineTo(cx+R*0.48,cy-R*0.32);ctx.stroke();
+ }
+ ctx.textAlign='center';ctx.fillStyle=t.main;
+ if(done===per){ctx.font='700 32px Poppins, sans-serif';ctx.fillText('MashaAllah! Card complete 🌟',W/2,H-62)}
+ const sig=state.settings.signature||'';if(sig){ctx.font='500 24px Poppins, sans-serif';ctx.globalAlpha=.8;ctx.fillText(sig,W/2,H-26);ctx.globalAlpha=1}
+}
+const perOf=s=>PERS.includes(+s.per)?+s.per:8;
+const sorted=s=>(s.sessions||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
+
+/* ---------- render ---------- */
+function render(){
+ const list=Object.values(state.students).sort((a,b)=>a.name.localeCompare(b.name));
+ if(cur&&!state.students[cur])cur=null;
+ if(!cur&&list.length)cur=list[0].id;
+ $('studentSel').innerHTML=list.length?list.map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(((s.title||'')+' '+s.name).trim())}</option>`).join(''):'<option>لسه مافيش طالبات</option>';
+ $('studentSel').disabled=!list.length;$('editBtn').disabled=!list.length;
+ $('sessPanel').classList.toggle('hidden',!cur);
+ if(document.activeElement!==$('fSign'))$('fSign').value=state.settings.signature||'';
+ const s=cur&&state.students[cur];
+ if(!s){$('sessList').innerHTML='<li class="empty">مافيش حصص لسه</li>';$('cardImg').classList.add('hidden');$('emptyCard').classList.remove('hidden');$('pager').classList.add('hidden');return}
+ const ss=sorted(s);
+ $('sessList').innerHTML=ss.length?ss.map((x,i)=>{const f=fmt(x.date);return `<li><span class="n">${i+1}</span><span class="t">${esc(f.day+' '+f.date)}</span><button class="danger" data-del="${esc(x.id)}" type="button">حذف</button></li>`}).reverse().join(''):'<li class="empty">مافيش حصص لسه. سجّلي أول حصة من فوق 👆</li>';
+ const pages=Math.max(1,Math.ceil(ss.length/perOf(s)));
+ if(page===null||page>=pages)page=pages-1;
+ $('pager').classList.toggle('hidden',pages<2);$('pageLbl').textContent=`كارت ${page+1} من ${pages}`;
+ $('prevCard').disabled=page===0;$('nextCard').disabled=page===pages-1;
+ drawCard(s,page);
+ $('cardImg').src=cv.toDataURL('image/png');$('cardImg').classList.remove('hidden');$('emptyCard').classList.add('hidden');
+ cv.toBlob(b=>{lastBlob=b},'image/png');
+}
+
+/* ---------- events ---------- */
+function openForm(s){editing=s?s.id:null;$('stuForm').classList.remove('hidden');$('fName').value=s?s.name:'';$('fTitle').value=s?(s.title||''):'Sister';$('fTheme').value=s?s.theme:'rose';$('fPer').value=String(s?perOf(s):8);$('delStu').classList.toggle('hidden',!s);$('delStu').dataset.sure='';$('delStu').textContent='حذف الطالبة';$('fName').focus()}
+$('newBtn').onclick=()=>openForm(null);
+$('editBtn').onclick=()=>cur&&openForm(state.students[cur]);
+$('cancelStu').onclick=()=>$('stuForm').classList.add('hidden');
+$('stuForm').onsubmit=e=>{e.preventDefault();const name=$('fName').value.trim();if(!name)return;
+ const s=editing?state.students[editing]:{id:uid(),sessions:[]};
+ s.name=name;s.title=$('fTitle').value;s.theme=$('fTheme').value;s.per=+$('fPer').value;state.students[s.id]=s;cur=s.id;page=null;
+ $('stuForm').classList.add('hidden');saveStudent(s);render();toast(editing?'اتعدلت ✓':'اتضافت ✓')};
+$('delStu').onclick=()=>{const b=$('delStu');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='متأكدة؟ دوسي تاني للحذف';return}
+ const id=editing;delete state.students[id];cur=null;page=null;$('stuForm').classList.add('hidden');delStudent(id);render();toast('اتحذفت')};
+$('studentSel').onchange=e=>{cur=e.target.value;page=null;$('stuForm').classList.add('hidden');render()};
+$('sessForm').onsubmit=e=>{e.preventDefault();const s=state.students[cur];if(!s)return;const date=$('fDate').value;if(!date)return;
+ s.sessions=(s.sessions||[]).concat({id:uid(),date,at:Date.now()});page=null;saveStudent(s);render();
+ toast(s.sessions.length%perOf(s)===0?'ما شاء الله! الكارت اكتمل 🎉':'الحصة اتسجلت ✓')};
+$('sessList').onclick=e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;const b=e.target;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='متأكدة؟';return}
+ const s=state.students[cur];s.sessions=s.sessions.filter(x=>x.id!==id);page=null;saveStudent(s);render()};
+$('prevCard').onclick=()=>{page--;render()};$('nextCard').onclick=()=>{page++;render()};
+let st;$('fSign').oninput=e=>{state.settings.signature=e.target.value;render();clearTimeout(st);st=setTimeout(saveSettings,800)};
+function fname(){const s=state.students[cur];return (s?s.name.replace(/[^\w\-]+/g,'_'):'card')+`-card${page+1}.png`}
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+$('dlBtn').onclick=()=>{if(!lastBlob)return;saveBlob(lastBlob,fname());toast('اتحفظت ✓')};
+try{if(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'])],'a.png',{type:'image/png'})]}))$('shareBtn').classList.remove('hidden')}catch(e){}
+$('shareBtn').onclick=async()=>{if(!lastBlob)return;try{await navigator.share({files:[new File([lastBlob],fname(),{type:'image/png'})]})}catch(e){}};
+$('exportBtn').onclick=()=>{saveBlob(new Blob([JSON.stringify(state,null,1)],{type:'application/json'}),'cards-backup-'+todayISO()+'.json');toast('النسخة اتنزلت ✓')};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d.students!=='object')throw 0;state=d;if(!state.settings)state.settings={signature:''};cur=null;page=null;saveLocal();render();toast('النسخة اترجعت ✓')}catch(x){toast('الملف ده مش نسخة احتياطية صحيحة')}};r.readAsText(f);e.target.value=''};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':lastBlob})]);toast('اتنسخت ✓ الصقيها في الواتساب')}catch(e){toast('النسخ مش متاح هنا، استخدمي الضغطة الطويلة على الكارت')}};
+$('fDate').value=todayISO();
+
+const fontsReady=document.fonts?Promise.all(['700 40px "Dancing Script"','600 30px Poppins','700 30px Poppins','800 40px Poppins','500 24px Poppins'].map(f=>document.fonts.load(f))).catch(()=>{}):Promise.resolve();
+fontsReady.then(()=>{render()});
+initStore();
+}
+</script>
+</body>
+</html>
